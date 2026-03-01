@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"/>
+<meta name="theme-color" content="#0b0e14"/>
+<title>Atalanta Hub</title>
+<script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.development.js"></script>
+<script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.development.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:#0b0e14;color:#fff;font-family:Inter,sans-serif;overscroll-behavior:none}
+button{font-family:inherit;cursor:pointer}
+::-webkit-scrollbar{display:none}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const {createElement:h,useState,useEffect,Fragment}=React;
+
+const C={
+  bg:"#0b0e14",sur:"#111520",sur2:"#181d2c",
+  brd:"rgba(255,255,255,0.06)",
+  acc:"#4FC3F7",acdim:"rgba(79,195,247,0.12)",
+  w:"#fff",w7:"rgba(255,255,255,0.7)",w4:"rgba(255,255,255,0.4)",w1:"rgba(255,255,255,0.07)",
+  gr:"#66BB6A",rd:"#EF5350",dr:"#78909C",blu:"#1976D2"
+};
+
+const TC={
+  ATA:{bg:"#1a237e",fg:"#4FC3F7",lb:"ATA"},INT:{bg:"#00178f",fg:"gold",lb:"INT"},
+  ACM:{bg:"#c00",fg:"#111",lb:"MIL"},NAP:{bg:"#007db5",fg:"#fff",lb:"NAP"},
+  JUV:{bg:"#111",fg:"#fff",lb:"JUV"},ROM:{bg:"#8b1a1a",fg:"#f5c518",lb:"ROM"},
+  LAZ:{bg:"#87ceeb",fg:"#003366",lb:"LAZ"},TOR:{bg:"#8b0000",fg:"#fff",lb:"TOR"},
+  BOL:{bg:"#cc0000",fg:"#003399",lb:"BOL"},UDI:{bg:"#333",fg:"#fff",lb:"UDI"},
+  GEN:{bg:"#cc0000",fg:"#003399",lb:"GEN"},SAS:{bg:"#00703c",fg:"#111",lb:"SAS"},
+  PAR:{bg:"#ffd700",fg:"#003399",lb:"PAR"},COM:{bg:"#004c9b",fg:"#fff",lb:"COM"},
+  CRE:{bg:"#8b0000",fg:"#fff",lb:"CRE"},LEC:{bg:"#e11",fg:"#ffd700",lb:"LEC"},
+  VER:{bg:"#003399",fg:"#ffd700",lb:"VER"},BAY:{bg:"#c00",fg:"#fff",lb:"BAY"},
+};
+
+function AtaLogo({size}){
+  return h("svg",{width:size,height:size,viewBox:"0 0 100 100",style:{flexShrink:0}},
+    h("circle",{cx:50,cy:50,r:48,fill:"#1a237e",stroke:"#4FC3F7",strokeWidth:2}),
+    h("path",{d:"M50 15 L75 28 L75 58 Q75 75 50 85 Q25 75 25 58 L25 28 Z",fill:"#fff",opacity:0.9}),
+    h("path",{d:"M50 20 L70 31 L70 57 Q70 72 50 80 Q30 72 30 57 L30 31 Z",fill:"#1a237e"}),
+    h("text",{x:50,y:64,textAnchor:"middle",fontSize:28,fontWeight:900,fill:"#4FC3F7",fontFamily:"Arial"},"A")
+  );
+}
+
+function Badge({code,size}){
+  if(code==="ATA") return h(AtaLogo,{size});
+  const t=TC[code]||{bg:"#333",fg:"#fff",lb:(code||"?").slice(0,3)};
+  return h("div",{style:{width:size,height:size,borderRadius:size*0.18,
+    background:t.bg,border:"1.5px solid rgba(255,255,255,0.15)",
+    display:"flex",alignItems:"center",justifyContent:"center",
+    fontSize:size*0.3,fontWeight:800,color:t.fg,flexShrink:0,
+    fontFamily:"Arial Narrow,Arial,sans-serif",boxShadow:"0 2px 6px rgba(0,0,0,0.4)"}},t.lb);
+}
+
+function CompIcon({comp}){
+  if(comp==="Champions Lge") return h("svg",{width:16,height:16,viewBox:"0 0 32 32"},
+    h("circle",{cx:16,cy:16,r:15,fill:"#001489",stroke:"#fff",strokeWidth:1}),
+    h("polygon",{points:"16,4 18,12 27,12 20,18 22,27 16,21 10,27 12,18 5,12 14,12",fill:"#fff",opacity:0.9}));
+  if(comp==="Serie A") return h("svg",{width:16,height:16,viewBox:"0 0 32 32"},
+    h("rect",{width:32,height:32,rx:4,fill:"#008fd7"}),
+    h("text",{x:16,y:22,textAnchor:"middle",fontSize:14,fontWeight:900,fill:"#fff",fontFamily:"Arial"},"SA"));
+  return null;
+}
+
+function Pill({comp}){
+  const lb=comp==="Champions Lge"?"UCL":comp;
+  return h("div",{style:{display:"flex",alignItems:"center",gap:5}},
+    h(CompIcon,{comp}),
+    h("span",{style:{fontSize:10,color:C.acc,fontWeight:600,letterSpacing:0.6,textTransform:"uppercase"}},lb));
+}
+
+const RECENT=[
+  {home:"ATA",homeN:"Atalanta",away:"NAP",awayN:"Napoli",sH:2,sA:1,date:"22 feb",comp:"Serie A"},
+  {home:"LAZ",homeN:"Lazio",away:"ATA",awayN:"Atalanta",sH:0,sA:2,date:"14 feb",comp:"Serie A"},
+  {home:"ATA",homeN:"Atalanta",away:"CRE",awayN:"Cremonese",sH:2,sA:1,date:"09 feb",comp:"Serie A"},
+  {home:"COM",homeN:"Como",away:"ATA",awayN:"Atalanta",sH:0,sA:0,date:"01 feb",comp:"Serie A"},
+  {home:"ATA",homeN:"Atalanta",away:"PAR",awayN:"Parma",sH:4,sA:0,date:"25 gen",comp:"Serie A"},
+];
+const UPCOMING=[
+  {home:"SAS",homeN:"Sassuolo",away:"ATA",awayN:"Atalanta",date:"01 mar",time:"15:00",comp:"Serie A",pAta:49,q1:"4.10",qX:"3.30",q2:"1.95"},
+  {home:"ATA",homeN:"Atalanta",away:"UDI",awayN:"Udinese",date:"07 mar",time:"18:00",comp:"Serie A",pAta:68,q1:"1.55",qX:"3.80",q2:"5.50"},
+  {home:"INT",homeN:"Inter",away:"ATA",awayN:"Atalanta",date:"14 mar",time:"20:45",comp:"Serie A",pAta:31,q1:"1.80",qX:"3.50",q2:"4.20"},
+  {home:"BAY",homeN:"Bayern",away:"ATA",awayN:"Atalanta",date:"10 mar",time:"21:00",comp:"Champions Lge",pAta:15,q1:"1.40",qX:"4.60",q2:"6.80"},
+];
+const STAND=[
+  {r:1,code:"INT",name:"Inter",pts:64,gd:"+37"},
+  {r:2,code:"ACM",name:"Milan",pts:54,gd:"+19"},
+  {r:3,code:"NAP",name:"Napoli",pts:50,gd:"+14"},
+  {r:4,code:"ROM",name:"Roma",pts:50,gd:"+12"},
+  {r:5,code:"JUV",name:"Juventus",pts:46,gd:"+8"},
+  {r:6,code:"COM",name:"Como",pts:45,gd:"+11"},
+  {r:7,code:"ATA",name:"Atalanta",pts:45,gd:"+14",ata:true},
+  {r:8,code:"BOL",name:"Bologna",pts:36,gd:"-1"},
+  {r:9,code:"SAS",name:"Sassuolo",pts:35,gd:"-4"},
+  {r:10,code:"LAZ",name:"Lazio",pts:34,gd:"-2"},
+  {r:11,code:"PAR",name:"Parma",pts:33,gd:"-5"},
+  {r:12,code:"UDI",name:"Udinese",pts:32,gd:"-7"},
+  {r:13,code:"GEN",name:"Genoa",pts:27,gd:"-10"},
+  {r:14,code:"TOR",name:"Torino",pts:27,gd:"-12"},
+  {r:15,code:"LEC",name:"Lecce",pts:24,gd:"-14"},
+  {r:16,code:"CRE",name:"Cremonese",pts:24,gd:"-15"},
+  {r:17,code:"VER",name:"Verona",pts:15,gd:"-22"},
+];
+const SCORERS=[
+  {name:"Lautaro Martinez",code:"INT",goals:14,note:"👑 Capocannoniere"},
+  {name:"Nico Paz",code:"COM",goals:9,note:""},
+  {name:"Tasos Douvikas",code:"COM",goals:8,note:""},
+  {name:"Rasmus Højlund",code:"NAP",goals:8,note:""},
+  {name:"Christian Pulisic",code:"ACM",goals:8,note:""},
+  {name:"Kenan Yildiz",code:"JUV",goals:8,note:""},
+  {name:"Hakan Çalhanoğlu",code:"INT",goals:7,note:""},
+  {name:"Nikola Krstović",code:"ATA",goals:7,note:"⚫🔵 Nerazzurro"},
+  {name:"Rafael Leão",code:"ACM",goals:7,note:""},
+  {name:"Riccardo Orsolini",code:"BOL",goals:7,note:""},
+  {name:"Gianluca Scamacca",code:"ATA",goals:6,note:"⚫🔵 Nerazzurro"},
+];
+const NEWS=[
+  {tag:"Champions League",src:"Gazzetta",time:"28 feb · 09:15",title:"Atalanta agli ottavi: sfida col Bayern Monaco il 10 marzo",
+   img:"https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/Gewiss_Stadium_-_Atalanta-Juventus_-_12.01.2020.jpg/960px-Gewiss_Stadium_-_Atalanta-Juventus_-_12.01.2020.jpg"},
+  {tag:"Serie A",src:"Tuttosport",time:"22 feb · 17:30",title:"Atalanta–Napoli 2-1: 9 risultati utili consecutivi",
+   img:"https://upload.wikimedia.org/wikipedia/commons/thumb/e/e0/Gewiss_Stadium_%28Atalanta_BC%29_-_view_from_Curva_Sud_toward_Curva_Nord.jpg/960px-Gewiss_Stadium_%28Atalanta_BC%29_-_view_from_Curva_Sud_toward_Curva_Nord.jpg"},
+  {tag:"Gasperini",src:"Corriere",time:"26 feb · 11:00",title:"Gasperini: «Possiamo arrivare in fondo in Champions»",
+   img:"https://upload.wikimedia.org/wikipedia/commons/thumb/a/a0/Curva_Nord_1907_Atalanta_BC.jpg/960px-Curva_Nord_1907_Atalanta_BC.jpg"},
+  {tag:"Krstović",src:"Sky Sport",time:"27 feb · 14:00",title:"Krstović: 7 gol, Atalanta si affida a lui",
+   img:"https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/Gewiss_Stadium_-_Atalanta-Juventus_-_12.01.2020.jpg/960px-Gewiss_Stadium_-_Atalanta-Juventus_-_12.01.2020.jpg"},
+];
+const PLAYERS=[
+  {name:"Nikola Krstović",role:"CF",goals:7,apps:24,rating:7.3,num:"99"},
+  {name:"Gianluca Scamacca",role:"CF",goals:6,apps:18,rating:7.0,num:"91"},
+  {name:"Mario Pasalic",role:"AM",goals:5,apps:26,rating:7.2,num:"8"},
+  {name:"M. Carnesecchi",role:"GK",goals:0,apps:26,rating:7.5,num:"29"},
+  {name:"Lazar Samardzic",role:"CM",goals:4,apps:20,rating:7.0,num:"10"},
+];
+
+function res(m){const ah=m.home==="ATA",a=ah?m.sH:m.sA,o=ah?m.sA:m.sH;return a>o?"V":a<o?"S":"P";}
+const RC={V:C.gr,S:C.rd,P:C.dr},RL={V:"Vittoria",S:"Sconfitta",P:"Pareggio"};
+
+function useClock(){
+  const [now,set]=useState(new Date());
+  useEffect(()=>{const t=setInterval(()=>set(new Date()),1000);return()=>clearInterval(t);},[]);
+  return now;
+}
+
+function TopBar(){
+  const now=useClock();
+  return h("div",{style:{background:C.sur,borderBottom:`1px solid ${C.brd}`,display:"flex",alignItems:"center",padding:"0 14px",height:52,gap:10,position:"sticky",top:0,zIndex:100}},
+    h(AtaLogo,{size:32}),
+    h("span",{style:{fontSize:15,fontWeight:700}},"Atalanta Hub"),
+    h("div",{style:{marginLeft:"auto",textAlign:"right"}},
+      h("div",{style:{fontSize:14,fontWeight:800,color:C.acc,letterSpacing:1}},
+        now.toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit",second:"2-digit"})),
+      h("div",{style:{fontSize:10,color:C.w4}},
+        now.toLocaleDateString("it-IT",{weekday:"short",day:"numeric",month:"short",year:"numeric"}))));
+}
+
+const TABS=["Home","Partite","Classifica","Marcatori","Notizie","Previsioni"];
+function TabBar({tab,set}){
+  return h("div",{style:{display:"flex",background:C.sur,borderBottom:`1px solid ${C.brd}`,overflowX:"auto",scrollbarWidth:"none"}},
+    TABS.map(t=>h("button",{key:t,onClick:()=>set(t),style:{
+      flex:"0 0 auto",padding:"11px 14px",fontSize:12,fontWeight:tab===t?700:400,
+      color:tab===t?C.w:C.w4,border:"none",background:"transparent",
+      borderBottom:tab===t?`2px solid ${C.acc}`:"2px solid transparent",
+      letterSpacing:0.4,whiteSpace:"nowrap"}},t)));
+}
+
+function Hero(){
+  const m=UPCOMING[0],ah=m.home==="ATA";
+  const odds=[{l:"1",v:m.q1,hi:ah},{l:"X",v:m.qX,hi:false},{l:"2",v:m.q2,hi:!ah}];
+  return h("div",{style:{background:"linear-gradient(160deg,#0d1a4a,#111520)",borderBottom:`1px solid ${C.brd}`,padding:"18px 16px 0",position:"relative",overflow:"hidden"}},
+    h("div",{style:{position:"absolute",right:-20,top:-20,opacity:0.05,pointerEvents:"none"}},h(AtaLogo,{size:200})),
+    h(Pill,{comp:m.comp}),
+    h("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",marginTop:16,gap:8}},
+      h("div",{style:{flex:1,display:"flex",flexDirection:"column",alignItems:"center",gap:8}},
+        h(Badge,{code:m.home,size:58}),h("span",{style:{fontSize:13,fontWeight:ah?700:400,textAlign:"center"}},m.homeN)),
+      h("div",{style:{textAlign:"center",minWidth:80}},
+        h("div",{style:{fontSize:24,fontWeight:900,letterSpacing:4,color:C.w4}},"–"),
+        h("div",{style:{fontSize:11,color:C.w4,marginTop:3}},m.date),
+        h("div",{style:{fontSize:17,fontWeight:800}},m.time),
+        h("div",{style:{fontSize:9,color:C.acc,marginTop:3,fontWeight:700,letterSpacing:1}},"⏱ PROSSIMA")),
+      h("div",{style:{flex:1,display:"flex",flexDirection:"column",alignItems:"center",gap:8}},
+        h(Badge,{code:m.away,size:58}),h("span",{style:{fontSize:13,fontWeight:!ah?700:400,textAlign:"center"}},m.awayN))),
+    h("div",{style:{display:"flex",borderTop:`1px solid ${C.brd}`,marginTop:16}},
+      odds.map((o,i)=>h("div",{key:i,style:{flex:1,textAlign:"center",padding:"12px 0",
+        borderRight:i<2?`1px solid ${C.brd}`:"none",background:o.hi?C.acdim:"transparent"}},
+        h("div",{style:{fontSize:10,color:o.hi?C.acc:C.w4,marginBottom:3}},o.l),
+        h("div",{style:{fontSize:20,fontWeight:800,color:o.hi?C.acc:C.w}},o.v)))));
+}
+
+function MatchRow({m,compact}){
+  const r=res(m),sz=compact?28:40;
+  return h("div",{style:{background:C.sur2,borderRadius:10,padding:compact?"10px 12px":"14px 12px",marginBottom:8,border:`1px solid ${C.brd}`}},
+    !compact&&h("div",{style:{marginBottom:10}},h(Pill,{comp:m.comp})),
+    h("div",{style:{display:"flex",alignItems:"center",gap:8}},
+      h("div",{style:{flex:1,display:"flex",flexDirection:"column",alignItems:"center",gap:compact?3:6}},
+        h(Badge,{code:m.home,size:sz}),
+        h("span",{style:{fontSize:compact?11:12,fontWeight:m.home==="ATA"?700:400,textAlign:"center"}},m.homeN)),
+      h("div",{style:{textAlign:"center",minWidth:compact?52:64}},
+        h("div",{style:{fontSize:compact?17:23,fontWeight:900,letterSpacing:3}},`${m.sH}–${m.sA}`),
+        h("div",{style:{fontSize:9,color:C.w4,marginTop:2}},m.date),
+        !compact&&h("div",{style:{marginTop:6,padding:"2px 10px",borderRadius:20,background:`${RC[r]}20`,color:RC[r],fontWeight:800,fontSize:11,display:"inline-block"}},RL[r])),
+      h("div",{style:{flex:1,display:"flex",flexDirection:"column",alignItems:"center",gap:compact?3:6}},
+        h(Badge,{code:m.away,size:sz}),
+        h("span",{style:{fontSize:compact?11:12,fontWeight:m.away==="ATA"?700:400,textAlign:"center"}},m.awayN)),
+      compact&&h("div",{style:{width:22,height:22,borderRadius:6,background:`${RC[r]}20`,color:RC[r],fontWeight:800,fontSize:11,display:"flex",alignItems:"center",justifyContent:"center",marginLeft:2}},r)));
+}
+
+function HomeTab(){
+  return h("div",{style:{paddingBottom:80}},
+    h(Hero),
+    h("div",{style:{padding:"20px 16px 0"}},
+      h("div",{style:{fontSize:11,fontWeight:700,letterSpacing:1.2,color:C.w4,textTransform:"uppercase",marginBottom:12}},"Ultimi risultati"),
+      RECENT.slice(0,4).map((m,i)=>h(MatchRow,{key:i,m,compact:true})),
+      h("div",{style:{fontSize:11,fontWeight:700,letterSpacing:1.2,color:C.w4,textTransform:"uppercase",marginTop:20,marginBottom:12}},"Classifica Serie A"),
+      h("div",{style:{background:C.sur2,borderRadius:10,overflow:"hidden",border:`1px solid ${C.brd}`}},
+        STAND.slice(4,10).map((s,i)=>h("div",{key:i,style:{display:"flex",alignItems:"center",padding:"9px 12px",
+          background:s.ata?"rgba(21,101,192,0.18)":"transparent",
+          borderLeft:s.ata?`2px solid ${C.acc}`:"2px solid transparent",
+          borderBottom:i<5?`1px solid ${C.brd}`:"none"}},
+          h("span",{style:{width:20,fontSize:12,color:s.ata?C.acc:C.w4}},s.r),
+          h(Badge,{code:s.code,size:22}),
+          h("span",{style:{flex:1,fontSize:13,fontWeight:s.ata?700:400,color:s.ata?C.w:C.w7,paddingLeft:8}},s.name),
+          h("span",{style:{fontSize:13,fontWeight:s.ata?800:600,color:s.ata?C.acc:C.w}},s.pts)))),
+      h("div",{style:{fontSize:11,fontWeight:700,letterSpacing:1.2,color:C.w4,textTransform:"uppercase",marginTop:20,marginBottom:12}},"In primo piano"),
+      h("div",{style:{borderRadius:12,overflow:"hidden",position:"relative",border:`1px solid ${C.brd}`}},
+        h("img",{src:NEWS[0].img,alt:"",style:{width:"100%",height:170,objectFit:"cover",display:"block"}}),
+        h("div",{style:{position:"absolute",bottom:0,left:0,right:0,background:"linear-gradient(transparent,rgba(0,0,0,0.9))",padding:"32px 14px 14px"}},
+          h("div",{style:{fontSize:10,color:C.acc,fontWeight:700,letterSpacing:0.8,textTransform:"uppercase",marginBottom:5}},NEWS[0].tag),
+          h("div",{style:{fontSize:14,fontWeight:700,lineHeight:1.35}},NEWS[0].title),
+          h("div",{style:{fontSize:11,color:"rgba(255,255,255,0.4)",marginTop:5}},NEWS[0].src+" · "+NEWS[0].time)))));
+}
+
+function PartiteTab(){
+  const [v,setV]=useState("risultati");
+  return h("div",{style:{paddingBottom:80}},
+    h("div",{style:{display:"flex",gap:8,padding:"14px 16px"}},
+      ["risultati","calendario"].map(vv=>h("button",{key:vv,onClick:()=>setV(vv),style:{
+        flex:1,padding:"9px 0",borderRadius:8,border:"none",
+        background:v===vv?C.blu:C.sur2,color:v===vv?C.w:C.w4,fontWeight:700,fontSize:12,textTransform:"uppercase"}},vv))),
+    h("div",{style:{padding:"0 16px"}},
+      v==="risultati"
+        ?RECENT.map((m,i)=>h(MatchRow,{key:i,m,compact:false}))
+        :UPCOMING.map((m,i)=>{
+          const ah=m.home==="ATA";
+          return h("div",{key:i,style:{background:C.sur2,borderRadius:10,padding:"14px 12px",marginBottom:8,border:`1px solid ${C.brd}`}},
+            h("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}},
+              h(Pill,{comp:m.comp}),h("span",{style:{fontSize:11,color:C.w4}},m.date+" · "+m.time)),
+            h("div",{style:{display:"flex",alignItems:"center",gap:12}},
+              h(Badge,{code:m.home,size:44}),
+              h("div",{style:{flex:1}},
+                h("div",{style:{fontSize:14,fontWeight:700}},
+                  h("span",{style:{fontWeight:ah?800:400}},m.homeN),
+                  h("span",{style:{color:C.w4,margin:"0 8px"}},"vs"),
+                  h("span",{style:{fontWeight:!ah?800:400}},m.awayN)),
+                h("div",{style:{fontSize:11,color:C.w4,marginTop:4}},"Prob. Atalanta: ",h("span",{style:{color:C.acc,fontWeight:700}},m.pAta+"%")),
+                h("div",{style:{background:C.w1,borderRadius:4,height:4,marginTop:6,overflow:"hidden"}},
+                  h("div",{style:{width:m.pAta+"%",height:"100%",background:C.acc,borderRadius:4}}))),
+              h(Badge,{code:m.away,size:44})));
+        })));
+}
+
+function ClassificaTab(){
+  return h("div",{style:{paddingBottom:80}},
+    h("div",{style:{padding:"16px 16px 0"}},
+      h("div",{style:{background:C.sur2,borderRadius:10,overflow:"hidden",border:`1px solid ${C.brd}`}},
+        h("div",{style:{display:"flex",alignItems:"center",padding:"8px 12px",borderBottom:`1px solid ${C.brd}`}},
+          h("span",{style:{width:22,fontSize:10,color:C.w4}},"#"),
+          h("span",{style:{flex:1,fontSize:10,color:C.w4,paddingLeft:34}},"Squadra"),
+          h("span",{style:{width:36,textAlign:"right",fontSize:10,color:C.w4}},"DR"),
+          h("span",{style:{width:38,textAlign:"right",fontSize:10,fontWeight:700,color:C.w}},"PTS")),
+        STAND.map((s,i)=>h("div",{key:i,style:{display:"flex",alignItems:"center",padding:"9px 12px",
+          background:s.ata?"rgba(21,101,192,0.15)":"transparent",
+          borderLeft:s.ata?`2px solid ${C.acc}`:"2px solid transparent",
+          borderBottom:i<STAND.length-1?`1px solid ${C.brd}`:"none"}},
+          h("span",{style:{width:22,fontSize:12,color:s.r<=4?C.acc:s.ata?C.acc:C.w4,fontWeight:s.ata?700:400}},s.r),
+          h(Badge,{code:s.code,size:22}),
+          h("span",{style:{flex:1,fontSize:13,fontWeight:s.ata?700:400,color:s.ata?C.w:C.w7,paddingLeft:8}},s.name),
+          h("span",{style:{width:36,textAlign:"right",fontSize:12,color:C.w4}},s.gd),
+          h("span",{style:{width:38,textAlign:"right",fontSize:13,fontWeight:s.ata?800:600,color:s.ata?C.acc:C.w}},s.pts))))));
+}
+
+function MarcatoriTab(){
+  return h("div",{style:{paddingBottom:80}},
+    h("div",{style:{padding:"16px 16px 0"}},
+      h("div",{style:{background:C.sur2,borderRadius:10,overflow:"hidden",border:`1px solid ${C.brd}`,marginBottom:16}},
+        h("div",{style:{display:"flex",alignItems:"center",padding:"8px 12px",borderBottom:`1px solid ${C.brd}`}},
+          h("span",{style:{width:24,fontSize:10,color:C.w4}},"#"),
+          h("span",{style:{flex:1,fontSize:10,color:C.w4,paddingLeft:8}},"Giocatore"),
+          h("span",{style:{width:46,textAlign:"center",fontSize:10,color:C.w4}},"Squadra"),
+          h("span",{style:{width:38,textAlign:"right",fontSize:10,fontWeight:700,color:C.w}},"⚽")),
+        SCORERS.map((s,i)=>{
+          const ia=s.code==="ATA",i0=i===0;
+          return h("div",{key:i,style:{display:"flex",alignItems:"center",padding:"10px 12px",
+            background:i0?"rgba(255,215,0,0.07)":ia?"rgba(21,101,192,0.15)":"transparent",
+            borderLeft:i0?"2px solid gold":ia?`2px solid ${C.acc}`:"2px solid transparent",
+            borderBottom:i<SCORERS.length-1?`1px solid ${C.brd}`:"none"}},
+            h("span",{style:{width:24,fontSize:12,fontWeight:700,color:i0?"gold":ia?C.acc:C.w4}},i+1),
+            h("div",{style:{flex:1,paddingLeft:8}},
+              h("div",{style:{fontSize:13,fontWeight:ia||i0?700:400,color:i0?"#ffd700":ia?C.w:C.w7}},s.name),
+              s.note&&h("div",{style:{fontSize:10,color:C.acc,marginTop:1}},s.note)),
+            h("div",{style:{width:46,display:"flex",justifyContent:"center"}},h(Badge,{code:s.code,size:22})),
+            h("span",{style:{width:38,textAlign:"right",fontSize:16,fontWeight:900,color:i0?"#ffd700":ia?C.acc:C.w}},s.goals));
+        })),
+      h("div",{style:{fontSize:11,fontWeight:700,letterSpacing:1.2,color:C.w4,textTransform:"uppercase",marginBottom:12}},"Top 5 a confronto"),
+      h("div",{style:{background:C.sur2,borderRadius:10,padding:"14px",border:`1px solid ${C.brd}`}},
+        SCORERS.slice(0,5).map((s,i)=>h("div",{key:i,style:{marginBottom:10}},
+          h("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:5}},
+            h("div",{style:{display:"flex",alignItems:"center",gap:6}},
+              h(Badge,{code:s.code,size:18}),
+              h("span",{style:{fontSize:12,color:i===0?"#ffd700":s.code==="ATA"?C.acc:C.w7,fontWeight:i===0?700:400}},s.name)),
+            h("span",{style:{fontSize:13,fontWeight:800,color:i===0?"#ffd700":s.code==="ATA"?C.acc:C.w}},s.goals)),
+          h("div",{style:{background:C.w1,borderRadius:4,height:6,overflow:"hidden"}},
+            h("div",{style:{width:`${(s.goals/SCORERS[0].goals)*100}%`,height:"100%",borderRadius:4,
+              background:i===0?"linear-gradient(90deg,gold,#ffa000)":s.code==="ATA"?C.acc:C.w4}})))))));
+}
+
+function NotizieTab(){
+  return h("div",{style:{paddingBottom:80}},
+    h("div",{style:{padding:"16px 16px 0"}},
+      h("div",{style:{borderRadius:12,overflow:"hidden",position:"relative",border:`1px solid ${C.brd}`,marginBottom:10}},
+        h("img",{src:NEWS[0].img,alt:"",style:{width:"100%",height:200,objectFit:"cover",display:"block"}}),
+        h("div",{style:{position:"absolute",bottom:0,left:0,right:0,background:"linear-gradient(transparent,rgba(0,0,0,0.9))",padding:"40px 14px 16px"}},
+          h("div",{style:{fontSize:10,color:C.acc,fontWeight:700,textTransform:"uppercase",marginBottom:6}},NEWS[0].tag),
+          h("div",{style:{fontSize:16,fontWeight:700,lineHeight:1.3}},NEWS[0].title),
+          h("div",{style:{fontSize:11,color:"rgba(255,255,255,0.45)",marginTop:6}},NEWS[0].src+" · "+NEWS[0].time))),
+      NEWS.slice(1).map((n,i)=>h("div",{key:i,style:{display:"flex",gap:12,background:C.sur2,borderRadius:10,padding:"12px",marginBottom:8,border:`1px solid ${C.brd}`}},
+        h("img",{src:n.img,alt:"",style:{width:82,height:58,objectFit:"cover",borderRadius:8,flexShrink:0}}),
+        h("div",{style:{flex:1}},
+          h("div",{style:{fontSize:10,color:C.acc,fontWeight:700,textTransform:"uppercase",marginBottom:4}},n.tag),
+          h("div",{style:{fontSize:13,fontWeight:600,lineHeight:1.35,marginBottom:4}},n.title),
+          h("div",{style:{fontSize:11,color:C.w4}},n.src+" · "+n.time)))),
+      h("div",{style:{fontSize:11,fontWeight:700,letterSpacing:1.2,color:C.w4,textTransform:"uppercase",marginTop:20,marginBottom:12}},"Top Performer Atalanta"),
+      h("div",{style:{background:C.sur2,borderRadius:10,overflow:"hidden",border:`1px solid ${C.brd}`}},
+        PLAYERS.map((p,i)=>h("div",{key:i,style:{display:"flex",alignItems:"center",gap:12,padding:"11px 14px",borderBottom:i<PLAYERS.length-1?`1px solid ${C.brd}`:"none"}},
+          h("div",{style:{width:36,height:36,borderRadius:"50%",background:"#1a237e",border:`1.5px solid ${C.acc}`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:13,fontWeight:800,color:C.acc,flexShrink:0}},p.num),
+          h("div",{style:{flex:1}},
+            h("div",{style:{fontSize:13,fontWeight:700}},p.name),
+            h("div",{style:{fontSize:11,color:C.w4}},p.role+" · "+p.apps+" presenze")),
+          h("div",{style:{textAlign:"right"}},
+            p.goals>0&&h("div",{style:{fontSize:14,fontWeight:800}},p.goals+" ⚽"),
+            h("div",{style:{fontSize:11,fontWeight:700,color:p.rating>=7.3?C.gr:C.w4}},"★ "+p.rating)))))));
+}
+
+function PrevisioniTab(){
+  return h("div",{style:{paddingBottom:80}},
+    h("div",{style:{padding:"16px 16px 0"}},
+      UPCOMING.map((m,i)=>{
+        const ah=m.home==="ATA",rem=100-m.pAta;
+        const prob=ah?{h:m.pAta,d:Math.round(rem*0.4),a:Math.round(rem*0.6)}:{h:Math.round(rem*0.6),d:Math.round(rem*0.4),a:m.pAta};
+        return h("div",{key:i,style:{background:C.sur2,borderRadius:10,padding:"14px",marginBottom:10,border:`1px solid ${C.brd}`}},
+          h("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:14}},
+            h("div",{style:{display:"flex",alignItems:"center",gap:10}},
+              h(Badge,{code:m.home,size:34}),
+              h("div",null,h("div",{style:{fontSize:13,fontWeight:700}},m.homeN+" vs "+m.awayN),h(Pill,{comp:m.comp}))),
+            h(Badge,{code:m.away,size:34})),
+          h("div",{style:{display:"flex",gap:6,marginBottom:12}},
+            [{l:"1",v:m.q1,hi:ah},{l:"X",v:m.qX,hi:false},{l:"2",v:m.q2,hi:!ah}].map((o,j)=>
+              h("div",{key:j,style:{flex:1,padding:"10px 6px",borderRadius:8,textAlign:"center",
+                background:o.hi?C.acdim:C.w1,border:`1px solid ${o.hi?C.acc:C.brd}`}},
+                h("div",{style:{fontSize:9,color:o.hi?C.acc:C.w4,marginBottom:4}},o.l),
+                h("div",{style:{fontSize:18,fontWeight:800,color:o.hi?C.acc:C.w}},o.v)))),
+          h("div",{style:{background:"rgba(21,101,192,0.08)",borderRadius:8,padding:"10px 12px",border:"1px solid rgba(21,101,192,0.18)"}},
+            h("div",{style:{fontSize:9,color:C.acc,fontWeight:700,letterSpacing:1,textTransform:"uppercase",marginBottom:8}},"⚙ Previsione AI"),
+            h("div",{style:{display:"flex",height:8,borderRadius:4,overflow:"hidden",gap:2}},
+              h("div",{style:{flex:prob.h,background:C.rd+"70",borderRadius:4}}),
+              h("div",{style:{flex:prob.d,background:C.dr+"50",borderRadius:4}}),
+              h("div",{style:{flex:prob.a,background:C.gr+"70",borderRadius:4}})),
+            h("div",{style:{display:"flex",justifyContent:"space-between",marginTop:6,fontSize:10,color:C.w4}},
+              h("span",null,"1 — "+prob.h+"%"),h("span",null,"X — "+prob.d+"%"),h("span",null,"2 — "+prob.a+"%"))));
+      }),
+      h("div",{style:{background:C.sur2,borderRadius:10,padding:"14px",border:`1px solid ${C.brd}`,marginTop:10}},
+        [{l:"Qualificazione Champions",v:52},{l:"Finale Coppa Italia",v:38},{l:"Ottavi Champions League",v:88}].map((p,i)=>
+          h("div",{key:i,style:{marginBottom:12}},
+            h("div",{style:{display:"flex",justifyContent:"space-between",marginBottom:5}},
+              h("span",{style:{fontSize:12,color:C.w7}},p.l),
+              h("span",{style:{fontSize:13,fontWeight:800,color:p.v>=50?C.acc:C.w7}},p.v+"%")),
+            h("div",{style:{background:C.w1,borderRadius:4,height:5,overflow:"hidden"}},
+              h("div",{style:{width:p.v+"%",height:"100%",background:p.v>=50?C.acc:C.w4,borderRadius:4}})))),
+        h("div",{style:{fontSize:10,color:C.w4,marginTop:10,lineHeight:1.6,borderTop:`1px solid ${C.brd}`,paddingTop:10}},"⚠️ Previsioni statistiche. Non sono consigli di scommessa."))));
+}
+
+function App(){
+  const [tab,setTab]=useState("Home");
+  const views={Home:HomeTab,Partite:PartiteTab,Classifica:ClassificaTab,Marcatori:MarcatoriTab,Notizie:NotizieTab,Previsioni:PrevisioniTab};
+  const V=views[tab];
+  return h("div",{style:{fontFamily:"Inter,sans-serif",background:C.bg,color:C.w,minHeight:"100vh",maxWidth:430,margin:"0 auto"}},
+    h(TopBar),h(TabBar,{tab,set:setTab}),h(V));
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(h(App));
+</script>
+</body>
+</html>
